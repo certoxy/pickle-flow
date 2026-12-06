@@ -1314,6 +1314,10 @@ function RoulettePage({ session, onLogin }) {
         <button className="button button-secondary" type="button" onClick={closeRecord}><ArrowLeft size={17} /> All roulette records</button>
       </section>
       <section className="roulette-workspace" ref={rouletteRef}>
+        <div className="roulette-christmas-effects" aria-hidden="true">
+          <div className="roulette-christmas-lights" />
+          {Array.from({ length: 18 }, (_, index) => <i key={index}>❄</i>)}
+        </div>
         <div className="roulette-wheel-card">
           <button className="roulette-fullscreen-button" type="button" onClick={toggleFullscreen} aria-label={isFullscreen ? "Exit full screen" : "Open roulette full screen"}>
             {isFullscreen ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
@@ -1331,6 +1335,10 @@ function RoulettePage({ session, onLogin }) {
             {message && <div className={`form-message ${message.includes("failed") ? "error" : ""}`}>{message}</div>}
             <button className="button button-primary button-full roulette-spin-button" disabled={spinning}><RefreshCw size={18} className={spinning ? "spin-icon" : ""} /> {spinning ? "Spinning…" : "Spin roulette"}</button>
           </form>
+          <div className="roulette-latest-result" aria-live="polite">
+            <small>Latest result</small>
+            <strong>{spinning ? "…" : result || "—"}</strong>
+          </div>
           <div className="roulette-history">
             <div className="roulette-history-heading"><h3>Recent results</h3>{history.length > 0 && <button type="button" onClick={clearHistory}>Clear</button>}</div>
             {history.length ? <div className="roulette-history-list">{history.slice(0, 12).map((number, index) => <span key={`${number}-${index}`}>{number}</span>)}</div> : <p className="muted">Your selected numbers will appear here.</p>}
