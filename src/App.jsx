@@ -1346,14 +1346,25 @@ function RoulettePage({ session, onLogin }) {
       return;
     }
     if (spinning || !activeRecord) return;
+    const selectedNumbers = new Set(
+      history.filter((number) => Number.isInteger(number) && number >= 1 && number <= maximumValue),
+    );
+    const availableNumbers = Array.from(
+      { length: maximumValue },
+      (_, index) => index + 1,
+    ).filter((number) => !selectedNumbers.has(number));
+    if (!availableNumbers.length) {
+      setMessage("All numbers have been selected. Clear the results to start a new round.");
+      return;
+    }
     setMessage("");
     setSpinning(true);
     setResult(null);
     startSpinSound();
-    const selected = randomNumber(maximumValue);
+    const selected = availableNumbers[randomNumber(availableNumbers.length) - 1];
     setRotation((current) => current + 1440 + Math.floor(Math.random() * 360));
     window.setTimeout(() => {
-      const nextHistory = [selected, ...history].slice(0, 100);
+      const nextHistory = [selected, ...history];
       setResult(selected);
       setHistory(nextHistory);
       setSpinning(false);
@@ -1377,6 +1388,14 @@ function RoulettePage({ session, onLogin }) {
       setMessage("Full screen is not available in this browser. You can still use your browser's full-screen command.");
     }
   }
+
+  const maximumValue = Number(maximum);
+  const selectedCount = Number.isInteger(maximumValue)
+    ? new Set(history.filter((number) => Number.isInteger(number) && number >= 1 && number <= maximumValue)).size
+    : 0;
+  const remainingCount = Number.isInteger(maximumValue) && maximumValue >= 2
+    ? Math.max(0, maximumValue - selectedCount)
+    : 0;
 
   if (!session)
     return (
@@ -1449,9 +1468,9 @@ function RoulettePage({ session, onLogin }) {
         <div className="roulette-controls profile-card">
           <form onSubmit={spinRoulette}>
             <label>Highest number<input type="number" min="2" max="200" step="1" inputMode="numeric" value={maximum} onChange={(event) => setMaximum(event.target.value)} disabled={spinning} required /></label>
-            <p className="muted">The wheel will select one number from 1 to {Number(maximum) > 1 ? maximum : "your maximum"}.</p>
+            <p className="muted">The wheel will select one unused number from 1 to {Number(maximum) > 1 ? maximum : "your maximum"}. {remainingCount} remaining.</p>
             {message && <div className={`form-message ${message.includes("failed") ? "error" : ""}`}>{message}</div>}
-            <button className="button button-primary button-full roulette-spin-button" disabled={spinning}><RefreshCw size={18} className={spinning ? "spin-icon" : ""} /> {spinning ? "Spinning…" : "Spin roulette"}</button>
+            <button className="button button-primary button-full roulette-spin-button" disabled={spinning || remainingCount === 0}><RefreshCw size={18} className={spinning ? "spin-icon" : ""} /> {spinning ? "Spinning…" : remainingCount === 0 ? "All numbers selected" : "Spin roulette"}</button>
           </form>
           <div className="roulette-latest-result" aria-live="polite">
             <small>Latest result</small>
