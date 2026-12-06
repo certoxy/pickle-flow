@@ -31,6 +31,8 @@ import {
   Trophy,
   UserPlus,
   Users,
+  Volume2,
+  VolumeX,
   WifiOff,
   X,
   XCircle,
@@ -1105,6 +1107,8 @@ function ActiveEventUpgrade({ session, onBack, onSubmitted }) {
 
 function RoulettePage({ session, onLogin }) {
   const rouletteRef = useRef(null);
+  const audioContextRef = useRef(null);
+  const spinSoundRef = useRef(null);
   const [records, setRecords] = useState([]);
   const [activeRecord, setActiveRecord] = useState(null);
   const [recordName, setRecordName] = useState("");
@@ -1118,12 +1122,26 @@ function RoulettePage({ session, onLogin }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(() => window.localStorage.getItem("pickleflow-roulette-sound") !== "off");
 
   useEffect(() => {
     const handleFullscreenChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", handleFullscreenChange);
     return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
   }, []);
+
+  useEffect(() => () => {
+    if (spinSoundRef.current) window.clearInterval(spinSoundRef.current);
+    audioContextRef.current?.close();
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem("pickleflow-roulette-sound", soundEnabled ? "on" : "off");
+    if (!soundEnabled && spinSoundRef.current) {
+      window.clearInterval(spinSoundRef.current);
+      spinSoundRef.current = null;
+    }
+  }, [soundEnabled]);
 
   useEffect(() => {
     if (!session) {
@@ -1154,6 +1172,49 @@ function RoulettePage({ session, onLogin }) {
     do window.crypto.getRandomValues(values);
     while (values[0] >= limit);
     return (values[0] % maximumValue) + 1;
+  }
+
+  function audioContext() {
+    if (!audioContextRef.current)
+      audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
+    return audioContextRef.current;
+  }
+
+  function playTone(frequency, delay = 0, duration = 0.1, type = "sine", volume = 0.08) {
+    if (!soundEnabled) return;
+    const context = audioContext();
+    const start = context.currentTime + delay;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.02);
+  }
+
+  function startSpinSound() {
+    if (!soundEnabled) return;
+    audioContext().resume();
+    if (spinSoundRef.current) window.clearInterval(spinSoundRef.current);
+    let tick = 0;
+    playTone(240, 0, 0.045, "square", 0.035);
+    spinSoundRef.current = window.setInterval(() => {
+      tick += 1;
+      playTone(220 + (tick % 6) * 22, 0, 0.045, "square", 0.035);
+    }, 115);
+  }
+
+  function finishSpinSound() {
+    if (spinSoundRef.current) window.clearInterval(spinSoundRef.current);
+    spinSoundRef.current = null;
+    if (!soundEnabled) return;
+    playTone(523.25, 0, 0.22, "sine", 0.09);
+    playTone(659.25, 0.13, 0.24, "sine", 0.085);
+    playTone(783.99, 0.27, 0.38, "sine", 0.1);
   }
 
   function openRecord(record, updateUrl = true) {
@@ -1237,6 +1298,7 @@ function RoulettePage({ session, onLogin }) {
     setMessage("");
     setSpinning(true);
     setResult(null);
+    startSpinSound();
     const selected = randomNumber(maximumValue);
     setRotation((current) => current + 1440 + Math.floor(Math.random() * 360));
     window.setTimeout(() => {
@@ -1244,6 +1306,7 @@ function RoulettePage({ session, onLogin }) {
       setResult(selected);
       setHistory(nextHistory);
       setSpinning(false);
+      finishSpinSound();
       saveRecord(nextHistory, maximumValue);
     }, 1800);
   }
@@ -1319,6 +1382,10 @@ function RoulettePage({ session, onLogin }) {
           {Array.from({ length: 18 }, (_, index) => <i key={index}>❄</i>)}
         </div>
         <div className="roulette-wheel-card">
+          <button className="roulette-sound-button" type="button" onClick={() => setSoundEnabled((current) => !current)} aria-label={soundEnabled ? "Mute roulette sounds" : "Turn on roulette sounds"}>
+            {soundEnabled ? <Volume2 size={19} /> : <VolumeX size={19} />}
+            <span>{soundEnabled ? "Sound on" : "Sound off"}</span>
+          </button>
           <button className="roulette-fullscreen-button" type="button" onClick={toggleFullscreen} aria-label={isFullscreen ? "Exit full screen" : "Open roulette full screen"}>
             {isFullscreen ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
             <span>{isFullscreen ? "Exit full screen" : "Full screen"}</span>
