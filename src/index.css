@@ -3768,6 +3768,89 @@ select:focus-visible {
 .roulette-intro {
   margin-bottom: 22px;
 }
+.roulette-record-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.82fr) minmax(360px, 1.18fr);
+  gap: 24px;
+  align-items: start;
+}
+.roulette-create-record {
+  display: grid;
+  gap: 14px;
+}
+.roulette-create-record h2,
+.roulette-records-list h2 {
+  margin: 0;
+}
+.roulette-create-record label {
+  display: grid;
+  gap: 7px;
+  color: #123b66;
+  font-weight: 800;
+}
+.roulette-records-list {
+  display: grid;
+  gap: 10px;
+}
+.roulette-record-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px;
+  border: 1px solid #d5e2ee;
+  border-radius: 16px;
+  color: #173858;
+  background: #f9fcff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+.roulette-record-item:hover {
+  border-color: #6aa8e9;
+  box-shadow: 0 8px 20px rgba(18, 59, 102, 0.09);
+  transform: translateY(-1px);
+}
+.roulette-record-item span {
+  display: grid;
+  gap: 4px;
+}
+.roulette-record-item span:last-child {
+  flex: 0 0 auto;
+  text-align: right;
+}
+.roulette-record-item strong {
+  font-size: 1.02rem;
+}
+.roulette-record-item small {
+  color: #647b91;
+}
+.roulette-empty-records {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 36px 20px;
+  border: 1px dashed #bfd2e4;
+  border-radius: 16px;
+  color: #647b91;
+  text-align: center;
+}
+.roulette-empty-records p {
+  margin: 0;
+}
+.roulette-active-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.roulette-active-heading h1 {
+  margin-bottom: 5px;
+}
+.roulette-active-heading p {
+  margin-bottom: 0;
+}
 .roulette-workspace {
   display: grid;
   grid-template-columns: minmax(300px, 1.05fr) minmax(280px, 0.95fr);
@@ -3913,6 +3996,11 @@ select:focus-visible {
   color: #2878d5;
 }
 @media (max-width: 760px) {
+  .roulette-record-layout { grid-template-columns: 1fr; }
+  .roulette-active-heading { align-items: stretch; flex-direction: column; }
+  .roulette-active-heading .button { width: 100%; }
+  .roulette-record-item { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .roulette-record-item span:last-child { text-align: left; }
   .roulette-workspace { grid-template-columns: 1fr; }
   .roulette-wheel-card { min-height: 390px; padding: 30px 20px; }
   .roulette-pointer { top: 18px; }

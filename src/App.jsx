@@ -1102,12 +1102,41 @@ function ActiveEventUpgrade({ session, onBack, onSubmitted }) {
 }
 
 function RoulettePage({ session, onLogin }) {
+  const [records, setRecords] = useState([]);
+  const [activeRecord, setActiveRecord] = useState(null);
+  const [recordName, setRecordName] = useState("");
+  const [newMaximum, setNewMaximum] = useState("20");
   const [maximum, setMaximum] = useState("20");
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState([]);
   const [spinning, setSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
+  const [loadingRecords, setLoadingRecords] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!session) {
+      setLoadingRecords(false);
+      return;
+    }
+    const loadRecords = async () => {
+      setLoadingRecords(true);
+      const { data, error } = await supabase
+        .from("roulette_records")
+        .select("*")
+        .eq("organizer_user_id", session.user.id)
+        .order("updated_at", { ascending: false });
+      setLoadingRecords(false);
+      if (error) return setMessage(error.message);
+      const loaded = data || [];
+      setRecords(loaded);
+      const requestedId = new URLSearchParams(window.location.search).get("record");
+      const requested = loaded.find((item) => item.id === requestedId);
+      if (requested) openRecord(requested, false);
+    };
+    loadRecords();
+  }, [session?.user?.id]);
 
   function randomNumber(maximumValue) {
     const limit = 0x100000000 - (0x100000000 % maximumValue);
@@ -1117,6 +1146,76 @@ function RoulettePage({ session, onLogin }) {
     return (values[0] % maximumValue) + 1;
   }
 
+  function openRecord(record, updateUrl = true) {
+    const savedHistory = Array.isArray(record.results) ? record.results : [];
+    setActiveRecord(record);
+    setMaximum(String(record.maximum_number));
+    setHistory(savedHistory);
+    setResult(savedHistory[0] ?? null);
+    setMessage("");
+    if (updateUrl)
+      window.history.replaceState(null, "", `/roulette?record=${record.id}`);
+  }
+
+  function closeRecord() {
+    setActiveRecord(null);
+    setHistory([]);
+    setResult(null);
+    setMessage("");
+    window.history.replaceState(null, "", "/roulette");
+  }
+
+  async function createRecord(event) {
+    event.preventDefault();
+    const maximumValue = Number(newMaximum);
+    const name = recordName.trim();
+    if (!name) return setMessage("Enter a name for this roulette record.");
+    if (!Number.isInteger(maximumValue) || maximumValue < 2 || maximumValue > 200)
+      return setMessage("Enter a whole number from 2 to 200.");
+    setSaving(true);
+    setMessage("");
+    const { data, error } = await supabase
+      .from("roulette_records")
+      .insert({
+        organizer_user_id: session.user.id,
+        name,
+        maximum_number: maximumValue,
+        results: [],
+      })
+      .select()
+      .single();
+    setSaving(false);
+    if (error) return setMessage(error.message);
+    setRecords((current) => [data, ...current]);
+    setRecordName("");
+    openRecord(data);
+  }
+
+  async function saveRecord(nextHistory, maximumValue) {
+    if (!activeRecord) return;
+    const updatedAt = new Date().toISOString();
+    const { error } = await supabase
+      .from("roulette_records")
+      .update({
+        maximum_number: maximumValue,
+        results: nextHistory,
+        updated_at: updatedAt,
+      })
+      .eq("id", activeRecord.id)
+      .eq("organizer_user_id", session.user.id);
+    if (error) return setMessage(`Result selected, but saving failed: ${error.message}`);
+    const updated = {
+      ...activeRecord,
+      maximum_number: maximumValue,
+      results: nextHistory,
+      updated_at: updatedAt,
+    };
+    setActiveRecord(updated);
+    setRecords((current) =>
+      [updated, ...current.filter((item) => item.id !== updated.id)],
+    );
+  }
+
   function spinRoulette(event) {
     event.preventDefault();
     const maximumValue = Number(maximum);
@@ -1124,17 +1223,26 @@ function RoulettePage({ session, onLogin }) {
       setMessage("Enter a whole number from 2 to 200.");
       return;
     }
-    if (spinning) return;
+    if (spinning || !activeRecord) return;
     setMessage("");
     setSpinning(true);
     setResult(null);
     const selected = randomNumber(maximumValue);
     setRotation((current) => current + 1440 + Math.floor(Math.random() * 360));
     window.setTimeout(() => {
+      const nextHistory = [selected, ...history].slice(0, 100);
       setResult(selected);
-      setHistory((current) => [selected, ...current].slice(0, 12));
+      setHistory(nextHistory);
       setSpinning(false);
+      saveRecord(nextHistory, maximumValue);
     }, 1800);
+  }
+
+  async function clearHistory() {
+    if (!activeRecord || spinning) return;
+    setHistory([]);
+    setResult(null);
+    await saveRecord([], Number(maximum));
   }
 
   if (!session)
@@ -1144,63 +1252,66 @@ function RoulettePage({ session, onLogin }) {
           <LockKeyhole size={34} />
           <span className="eyebrow">Private organizer tool</span>
           <h1>Number Roulette</h1>
-          <p>Sign in with your organizer account to use the roulette.</p>
+          <p>Sign in with your organizer account to use and reopen roulette records.</p>
           <button className="button button-primary" onClick={onLogin}>Log in</button>
+        </section>
+      </main>
+    );
+
+  if (!activeRecord)
+    return (
+      <main className="dashboard roulette-page">
+        <section className="welcome-card roulette-intro">
+          <span className="eyebrow"><LockKeyhole size={15} /> Private organizer tool</span>
+          <h1>Roulette records</h1>
+          <p>Create a roulette for an event, then reopen it anytime to continue with its saved settings and results.</p>
+        </section>
+        <section className="roulette-record-layout">
+          <form className="profile-card roulette-create-record" onSubmit={createRecord}>
+            <span className="eyebrow"><Plus size={15} /> New roulette</span>
+            <h2>Create a record</h2>
+            <label>Record name<input required maxLength="100" placeholder="Example: Christmas Party Raffle" value={recordName} onChange={(event) => setRecordName(event.target.value)} /></label>
+            <label>Highest number<input type="number" min="2" max="200" step="1" inputMode="numeric" value={newMaximum} onChange={(event) => setNewMaximum(event.target.value)} required /></label>
+            {message && <div className="form-message error">{message}</div>}
+            <button className="button button-primary button-full" disabled={saving}>{saving ? "Creating…" : "Create and open"}</button>
+          </form>
+          <section className="profile-card roulette-records-list">
+            <h2>Saved roulettes</h2>
+            {loadingRecords ? <p className="muted">Loading roulette records…</p> : records.length ? records.map((record) => (
+              <button type="button" className="roulette-record-item" key={record.id} onClick={() => openRecord(record)}>
+                <span><strong>{record.name}</strong><small>Numbers 1–{record.maximum_number} · {(record.results || []).length} results</small></span>
+                <span><small>Last opened</small><b>{new Date(record.updated_at).toLocaleString()}</b></span>
+              </button>
+            )) : <div className="roulette-empty-records"><RefreshCw size={26} /><p>No saved roulette records yet.</p></div>}
+          </section>
         </section>
       </main>
     );
 
   return (
     <main className="dashboard roulette-page">
-      <section className="welcome-card roulette-intro">
-        <span className="eyebrow"><LockKeyhole size={15} /> Private organizer tool</span>
-        <h1>Number Roulette</h1>
-        <p>Enter the highest number, spin the wheel, and let PickleFlow choose a number from 1 to your maximum.</p>
+      <section className="welcome-card roulette-intro roulette-active-heading">
+        <div><span className="eyebrow"><LockKeyhole size={15} /> Saved roulette record</span><h1>{activeRecord.name}</h1><p>Every result is saved automatically. You can safely leave and reopen this record later.</p></div>
+        <button className="button button-secondary" type="button" onClick={closeRecord}><ArrowLeft size={17} /> All roulette records</button>
       </section>
       <section className="roulette-workspace">
         <div className="roulette-wheel-card">
           <div className="roulette-pointer" aria-hidden="true" />
-          <div
-            className={`roulette-wheel ${spinning ? "spinning" : ""}`}
-            style={{ "--roulette-rotation": `${rotation}deg` }}
-            aria-live="polite"
-          >
-            <div className="roulette-result">
-              <small>{spinning ? "Spinning" : result ? "Selected" : "Ready"}</small>
-              <strong>{spinning ? "…" : result || "?"}</strong>
-            </div>
+          <div className={`roulette-wheel ${spinning ? "spinning" : ""}`} style={{ "--roulette-rotation": `${rotation}deg` }} aria-live="polite">
+            <div className="roulette-result"><small>{spinning ? "Spinning" : result ? "Selected" : "Ready"}</small><strong>{spinning ? "…" : result || "?"}</strong></div>
           </div>
         </div>
         <div className="roulette-controls profile-card">
           <form onSubmit={spinRoulette}>
-            <label>
-              Highest number
-              <input
-                type="number"
-                min="2"
-                max="200"
-                step="1"
-                inputMode="numeric"
-                value={maximum}
-                onChange={(event) => setMaximum(event.target.value)}
-                disabled={spinning}
-                required
-              />
-            </label>
+            <label>Highest number<input type="number" min="2" max="200" step="1" inputMode="numeric" value={maximum} onChange={(event) => setMaximum(event.target.value)} disabled={spinning} required /></label>
             <p className="muted">The wheel will select one number from 1 to {Number(maximum) > 1 ? maximum : "your maximum"}.</p>
-            {message && <div className="form-message error">{message}</div>}
-            <button className="button button-primary button-full roulette-spin-button" disabled={spinning}>
-              <RefreshCw size={18} className={spinning ? "spin-icon" : ""} /> {spinning ? "Spinning…" : "Spin roulette"}
-            </button>
+            {message && <div className={`form-message ${message.includes("failed") ? "error" : ""}`}>{message}</div>}
+            <button className="button button-primary button-full roulette-spin-button" disabled={spinning}><RefreshCw size={18} className={spinning ? "spin-icon" : ""} /> {spinning ? "Spinning…" : "Spin roulette"}</button>
           </form>
           <div className="roulette-history">
-            <div className="roulette-history-heading">
-              <h3>Recent results</h3>
-              {history.length > 0 && <button type="button" onClick={() => { setHistory([]); setResult(null); }}>Clear</button>}
-            </div>
-            {history.length ? (
-              <div className="roulette-history-list">{history.map((number, index) => <span key={`${number}-${index}`}>{number}</span>)}</div>
-            ) : <p className="muted">Your selected numbers will appear here.</p>}
+            <div className="roulette-history-heading"><h3>Recent results</h3>{history.length > 0 && <button type="button" onClick={clearHistory}>Clear</button>}</div>
+            {history.length ? <div className="roulette-history-list">{history.slice(0, 12).map((number, index) => <span key={`${number}-${index}`}>{number}</span>)}</div> : <p className="muted">Your selected numbers will appear here.</p>}
+            {history.length > 12 && <small className="muted">Showing the latest 12 of {history.length} saved results.</small>}
           </div>
         </div>
       </section>
