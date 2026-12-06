@@ -1109,6 +1109,7 @@ function RoulettePage({ session, onLogin }) {
   const rouletteRef = useRef(null);
   const audioContextRef = useRef(null);
   const spinSoundRef = useRef(null);
+  const resultSpeechRef = useRef(null);
   const [records, setRecords] = useState([]);
   const [activeRecord, setActiveRecord] = useState(null);
   const [recordName, setRecordName] = useState("");
@@ -1132,6 +1133,7 @@ function RoulettePage({ session, onLogin }) {
 
   useEffect(() => () => {
     if (spinSoundRef.current) window.clearInterval(spinSoundRef.current);
+    window.speechSynthesis?.cancel();
     audioContextRef.current?.close();
   }, []);
 
@@ -1141,6 +1143,7 @@ function RoulettePage({ session, onLogin }) {
       window.clearInterval(spinSoundRef.current);
       spinSoundRef.current = null;
     }
+    if (!soundEnabled) window.speechSynthesis?.cancel();
   }, [soundEnabled]);
 
   useEffect(() => {
@@ -1208,13 +1211,60 @@ function RoulettePage({ session, onLogin }) {
     }, 115);
   }
 
-  function finishSpinSound() {
+  function playApplause() {
+    if (!soundEnabled) return;
+    const context = audioContext();
+    const duration = 2.4;
+    const sampleCount = Math.floor(context.sampleRate * duration);
+    const buffer = context.createBuffer(1, sampleCount, context.sampleRate);
+    const channel = buffer.getChannelData(0);
+    for (let index = 0; index < sampleCount; index += 1) {
+      const time = index / context.sampleRate;
+      const crowd = Math.random() * 2 - 1;
+      const claps = Math.pow(Math.max(0, Math.sin(time * 38 + Math.sin(time * 7) * 2)), 12);
+      channel[index] = crowd * (0.08 + claps * 0.72);
+    }
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    filter.type = "bandpass";
+    filter.frequency.value = 1650;
+    filter.Q.value = 0.65;
+    gain.gain.setValueAtTime(0.0001, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.38, context.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.32, context.currentTime + 1.65);
+    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + duration);
+    source.connect(filter).connect(gain).connect(context.destination);
+    source.start();
+  }
+
+  function announceResult(selected) {
+    if (!soundEnabled) return;
+    const celebrate = () => {
+      resultSpeechRef.current = null;
+      playApplause();
+    };
+    if (!("speechSynthesis" in window)) {
+      celebrate();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const announcement = new SpeechSynthesisUtterance(`The selected number is ${selected}`);
+    announcement.rate = 0.88;
+    announcement.pitch = 1.05;
+    announcement.volume = 1;
+    announcement.onend = celebrate;
+    announcement.onerror = celebrate;
+    resultSpeechRef.current = announcement;
+    window.speechSynthesis.speak(announcement);
+  }
+
+  function finishSpinSound(selected) {
     if (spinSoundRef.current) window.clearInterval(spinSoundRef.current);
     spinSoundRef.current = null;
     if (!soundEnabled) return;
-    playTone(523.25, 0, 0.22, "sine", 0.09);
-    playTone(659.25, 0.13, 0.24, "sine", 0.085);
-    playTone(783.99, 0.27, 0.38, "sine", 0.1);
+    announceResult(selected);
   }
 
   function openRecord(record, updateUrl = true) {
@@ -1306,7 +1356,7 @@ function RoulettePage({ session, onLogin }) {
       setResult(selected);
       setHistory(nextHistory);
       setSpinning(false);
-      finishSpinSound();
+      finishSpinSound(selected);
       saveRecord(nextHistory, maximumValue);
     }, 1800);
   }
