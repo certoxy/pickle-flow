@@ -1105,6 +1105,7 @@ function ActiveEventUpgrade({ session, onBack, onSubmitted }) {
   </section>;
 }
 
+// Roulette audio deployment refresh.
 function RoulettePage({ session, onLogin }) {
   const rouletteRef = useRef(null);
   const audioContextRef = useRef(null);
