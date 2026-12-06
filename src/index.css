@@ -3763,7 +3763,7 @@ select:focus-visible {
 }
 
 .roulette-page {
-  max-width: 1040px;
+  max-width: 1240px;
 }
 .roulette-intro {
   margin-bottom: 22px;
@@ -3853,7 +3853,7 @@ select:focus-visible {
 }
 .roulette-workspace {
   display: grid;
-  grid-template-columns: minmax(300px, 1.05fr) minmax(280px, 0.95fr);
+  grid-template-columns: minmax(440px, 1.25fr) minmax(280px, 0.75fr);
   gap: 24px;
   align-items: stretch;
 }
@@ -3861,7 +3861,7 @@ select:focus-visible {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 480px;
+  min-height: 620px;
   padding: 38px;
   overflow: hidden;
   border: 1px solid #c9dced;
@@ -3872,7 +3872,7 @@ select:focus-visible {
 .roulette-wheel {
   --roulette-rotation: 0deg;
   position: relative;
-  width: min(390px, 78vw);
+  width: min(500px, 78vw);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -3922,6 +3922,44 @@ select:focus-visible {
   border-right: 22px solid transparent;
   border-top: 42px solid #123b66;
   filter: drop-shadow(0 4px 3px rgba(18, 59, 102, 0.25));
+}
+.roulette-fullscreen-button {
+  position: absolute;
+  z-index: 5;
+  top: 18px;
+  right: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 13px;
+  border: 1px solid #c5d9eb;
+  border-radius: 999px;
+  color: #123b66;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 6px 18px rgba(18, 59, 102, 0.12);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 850;
+  cursor: pointer;
+}
+.roulette-workspace:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 0;
+  padding: 24px;
+  background: #eaf4ff;
+}
+.roulette-workspace:fullscreen .roulette-wheel-card {
+  min-height: 0;
+  border-radius: 28px 0 0 28px;
+}
+.roulette-workspace:fullscreen .roulette-wheel {
+  width: min(68vh, 62vw);
+}
+.roulette-workspace:fullscreen .roulette-controls {
+  overflow-y: auto;
+  border-radius: 0 28px 28px 0;
 }
 .roulette-controls {
   display: flex;
@@ -4003,5 +4041,10 @@ select:focus-visible {
   .roulette-record-item span:last-child { text-align: left; }
   .roulette-workspace { grid-template-columns: 1fr; }
   .roulette-wheel-card { min-height: 390px; padding: 30px 20px; }
+  .roulette-fullscreen-button span { display: none; }
+  .roulette-workspace:fullscreen { grid-template-columns: 1fr; padding: 0; overflow-y: auto; }
+  .roulette-workspace:fullscreen .roulette-wheel-card { min-height: 100vh; border-radius: 0; }
+  .roulette-workspace:fullscreen .roulette-wheel { width: min(78vw, 68vh); }
+  .roulette-workspace:fullscreen .roulette-controls { border-radius: 0; }
   .roulette-pointer { top: 18px; }
 }
