@@ -3994,7 +3994,8 @@ select:focus-visible {
   border-top: 42px solid #123b66;
   filter: drop-shadow(0 4px 3px rgba(18, 59, 102, 0.25));
 }
-.roulette-fullscreen-button {
+.roulette-fullscreen-button,
+.roulette-sound-button {
   position: absolute;
   z-index: 5;
   top: 18px;
@@ -4012,6 +4013,10 @@ select:focus-visible {
   font-size: 0.82rem;
   font-weight: 850;
   cursor: pointer;
+}
+.roulette-sound-button {
+  left: 18px;
+  right: auto;
 }
 .roulette-workspace:fullscreen {
   width: 100vw;
@@ -4148,6 +4153,7 @@ select:focus-visible {
   .roulette-workspace { grid-template-columns: 1fr; }
   .roulette-wheel-card { min-height: 390px; padding: 30px 20px; }
   .roulette-fullscreen-button span { display: none; }
+  .roulette-sound-button span { display: none; }
   .roulette-workspace:fullscreen { grid-template-columns: 1fr; padding: 0; overflow-y: auto; }
   .roulette-workspace:fullscreen .roulette-wheel-card { min-height: 100vh; border-radius: 0; }
   .roulette-workspace:fullscreen .roulette-wheel { width: min(78vw, 68vh); }
