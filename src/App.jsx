@@ -16,6 +16,8 @@ import {
   LockKeyhole,
   LocateFixed,
   MapPin,
+  Maximize2,
+  Minimize2,
   MonitorUp,
   Phone,
   Plus,
@@ -1102,6 +1104,7 @@ function ActiveEventUpgrade({ session, onBack, onSubmitted }) {
 }
 
 function RoulettePage({ session, onLogin }) {
+  const rouletteRef = useRef(null);
   const [records, setRecords] = useState([]);
   const [activeRecord, setActiveRecord] = useState(null);
   const [recordName, setRecordName] = useState("");
@@ -1114,6 +1117,13 @@ function RoulettePage({ session, onLogin }) {
   const [loadingRecords, setLoadingRecords] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
+  }, []);
 
   useEffect(() => {
     if (!session) {
@@ -1245,6 +1255,15 @@ function RoulettePage({ session, onLogin }) {
     await saveRecord([], Number(maximum));
   }
 
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await rouletteRef.current?.requestFullscreen();
+    } catch {
+      setMessage("Full screen is not available in this browser. You can still use your browser's full-screen command.");
+    }
+  }
+
   if (!session)
     return (
       <main className="dashboard roulette-page">
@@ -1294,8 +1313,12 @@ function RoulettePage({ session, onLogin }) {
         <div><span className="eyebrow"><LockKeyhole size={15} /> Saved roulette record</span><h1>{activeRecord.name}</h1><p>Every result is saved automatically. You can safely leave and reopen this record later.</p></div>
         <button className="button button-secondary" type="button" onClick={closeRecord}><ArrowLeft size={17} /> All roulette records</button>
       </section>
-      <section className="roulette-workspace">
+      <section className="roulette-workspace" ref={rouletteRef}>
         <div className="roulette-wheel-card">
+          <button className="roulette-fullscreen-button" type="button" onClick={toggleFullscreen} aria-label={isFullscreen ? "Exit full screen" : "Open roulette full screen"}>
+            {isFullscreen ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
+            <span>{isFullscreen ? "Exit full screen" : "Full screen"}</span>
+          </button>
           <div className="roulette-pointer" aria-hidden="true" />
           <div className={`roulette-wheel ${spinning ? "spinning" : ""}`} style={{ "--roulette-rotation": `${rotation}deg` }} aria-live="polite">
             <div className="roulette-result"><small>{spinning ? "Spinning" : result ? "Selected" : "Ready"}</small><strong>{spinning ? "…" : result || "?"}</strong></div>
