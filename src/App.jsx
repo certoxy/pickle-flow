@@ -13,12 +13,14 @@ import {
   HelpCircle,
   FileUp,
   LogOut,
+  LockKeyhole,
   LocateFixed,
   MapPin,
   MonitorUp,
   Phone,
   Plus,
   Search,
+  RefreshCw,
   Settings2,
   ShieldCheck,
   MessageSquarePlus,
@@ -1097,6 +1099,113 @@ function ActiveEventUpgrade({ session, onBack, onSubmitted }) {
       <button className="button button-primary button-full" disabled={busy} onClick={submit}>{busy ? "Submitting…" : "Submit for approval"}</button>
     </>}
   </section>;
+}
+
+function RoulettePage({ session, onLogin }) {
+  const [maximum, setMaximum] = useState("20");
+  const [result, setResult] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [spinning, setSpinning] = useState(false);
+  const [rotation, setRotation] = useState(0);
+  const [message, setMessage] = useState("");
+
+  function randomNumber(maximumValue) {
+    const limit = 0x100000000 - (0x100000000 % maximumValue);
+    const values = new Uint32Array(1);
+    do window.crypto.getRandomValues(values);
+    while (values[0] >= limit);
+    return (values[0] % maximumValue) + 1;
+  }
+
+  function spinRoulette(event) {
+    event.preventDefault();
+    const maximumValue = Number(maximum);
+    if (!Number.isInteger(maximumValue) || maximumValue < 2 || maximumValue > 200) {
+      setMessage("Enter a whole number from 2 to 200.");
+      return;
+    }
+    if (spinning) return;
+    setMessage("");
+    setSpinning(true);
+    setResult(null);
+    const selected = randomNumber(maximumValue);
+    setRotation((current) => current + 1440 + Math.floor(Math.random() * 360));
+    window.setTimeout(() => {
+      setResult(selected);
+      setHistory((current) => [selected, ...current].slice(0, 12));
+      setSpinning(false);
+    }, 1800);
+  }
+
+  if (!session)
+    return (
+      <main className="dashboard roulette-page">
+        <section className="profile-card roulette-login-card">
+          <LockKeyhole size={34} />
+          <span className="eyebrow">Private organizer tool</span>
+          <h1>Number Roulette</h1>
+          <p>Sign in with your organizer account to use the roulette.</p>
+          <button className="button button-primary" onClick={onLogin}>Log in</button>
+        </section>
+      </main>
+    );
+
+  return (
+    <main className="dashboard roulette-page">
+      <section className="welcome-card roulette-intro">
+        <span className="eyebrow"><LockKeyhole size={15} /> Private organizer tool</span>
+        <h1>Number Roulette</h1>
+        <p>Enter the highest number, spin the wheel, and let PickleFlow choose a number from 1 to your maximum.</p>
+      </section>
+      <section className="roulette-workspace">
+        <div className="roulette-wheel-card">
+          <div className="roulette-pointer" aria-hidden="true" />
+          <div
+            className={`roulette-wheel ${spinning ? "spinning" : ""}`}
+            style={{ "--roulette-rotation": `${rotation}deg` }}
+            aria-live="polite"
+          >
+            <div className="roulette-result">
+              <small>{spinning ? "Spinning" : result ? "Selected" : "Ready"}</small>
+              <strong>{spinning ? "…" : result || "?"}</strong>
+            </div>
+          </div>
+        </div>
+        <div className="roulette-controls profile-card">
+          <form onSubmit={spinRoulette}>
+            <label>
+              Highest number
+              <input
+                type="number"
+                min="2"
+                max="200"
+                step="1"
+                inputMode="numeric"
+                value={maximum}
+                onChange={(event) => setMaximum(event.target.value)}
+                disabled={spinning}
+                required
+              />
+            </label>
+            <p className="muted">The wheel will select one number from 1 to {Number(maximum) > 1 ? maximum : "your maximum"}.</p>
+            {message && <div className="form-message error">{message}</div>}
+            <button className="button button-primary button-full roulette-spin-button" disabled={spinning}>
+              <RefreshCw size={18} className={spinning ? "spin-icon" : ""} /> {spinning ? "Spinning…" : "Spin roulette"}
+            </button>
+          </form>
+          <div className="roulette-history">
+            <div className="roulette-history-heading">
+              <h3>Recent results</h3>
+              {history.length > 0 && <button type="button" onClick={() => { setHistory([]); setResult(null); }}>Clear</button>}
+            </div>
+            {history.length ? (
+              <div className="roulette-history-list">{history.map((number, index) => <span key={`${number}-${index}`}>{number}</span>)}</div>
+            ) : <p className="muted">Your selected numbers will appear here.</p>}
+          </div>
+        </div>
+      </section>
+    </main>
+  );
 }
 
 function SuggestionPage({ session, onLogin }) {
@@ -2724,6 +2833,7 @@ function Dashboard({ session, onSignOut }) {
       >
         Organizer profile
       </button>
+      <a href="/roulette">Roulette</a>
       {isAdmin && <a href="/admin">Platform Admin</a>}
     </nav>
   );
@@ -3261,9 +3371,10 @@ export default function App() {
   const isDonationPage = window.location.pathname.replace(/\/+$/, "") === "/donate";
   const isSuggestionPage = window.location.pathname.replace(/\/+$/, "") === "/suggest";
   const isAdminPage = window.location.pathname.replace(/\/+$/, "") === "/admin";
+  const isRoulettePage = window.location.pathname.replace(/\/+$/, "") === "/roulette";
   const normalizedPath = window.location.pathname.replace(/\/+$/, "") || "/";
   const publicPage = PUBLIC_PAGES[normalizedPath];
-  const isPrivateView = Boolean(session || eventCode || scoringToken || displayToken || isAdminPage || isSuggestionPage);
+  const isPrivateView = Boolean(session || eventCode || scoringToken || displayToken || isAdminPage || isSuggestionPage || isRoulettePage);
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => {
@@ -3321,6 +3432,15 @@ export default function App() {
         <Header session={session} onSignOut={() => supabase?.auth.signOut()} />
         <SuggestionPage session={session} onLogin={() => { setAuthMode("signin"); setShowAuth(true); }} />
         {showAuth && <AuthPanel initialMode={authMode} onClose={() => setShowAuth(false)} />}
+        <footer>PickleFlow · A PAOTECHS-powered community project</footer>
+      </div>
+    );
+  if (isRoulettePage)
+    return (
+      <div className="app">
+        <Header session={session} onSignOut={() => supabase?.auth.signOut()} />
+        <RoulettePage session={session} onLogin={() => { setAuthMode("signin"); setShowAuth(true); }} />
+        {!session && showAuth && <AuthPanel initialMode={authMode} onClose={() => setShowAuth(false)} />}
         <footer>PickleFlow · A PAOTECHS-powered community project</footer>
       </div>
     );
