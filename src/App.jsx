@@ -1111,6 +1111,7 @@ function RoulettePage({ session, onLogin }) {
   const audioContextRef = useRef(null);
   const spinSoundRef = useRef(null);
   const resultSpeechRef = useRef(null);
+  const applauseAudioRef = useRef(null);
   const [records, setRecords] = useState([]);
   const [activeRecord, setActiveRecord] = useState(null);
   const [recordName, setRecordName] = useState("");
@@ -1135,7 +1136,19 @@ function RoulettePage({ session, onLogin }) {
   useEffect(() => () => {
     if (spinSoundRef.current) window.clearInterval(spinSoundRef.current);
     window.speechSynthesis?.cancel();
+    applauseAudioRef.current?.pause();
     audioContextRef.current?.close();
+  }, []);
+
+  useEffect(() => {
+    const applause = new Audio("/audio/roulette-applause.mp3");
+    applause.preload = "auto";
+    applause.volume = 0.85;
+    applauseAudioRef.current = applause;
+    return () => {
+      applause.pause();
+      applauseAudioRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
@@ -1144,7 +1157,10 @@ function RoulettePage({ session, onLogin }) {
       window.clearInterval(spinSoundRef.current);
       spinSoundRef.current = null;
     }
-    if (!soundEnabled) window.speechSynthesis?.cancel();
+    if (!soundEnabled) {
+      window.speechSynthesis?.cancel();
+      applauseAudioRef.current?.pause();
+    }
   }, [soundEnabled]);
 
   useEffect(() => {
@@ -1202,6 +1218,10 @@ function RoulettePage({ session, onLogin }) {
 
   function startSpinSound() {
     if (!soundEnabled) return;
+    if (applauseAudioRef.current) {
+      applauseAudioRef.current.pause();
+      applauseAudioRef.current.currentTime = 0;
+    }
     audioContext().resume();
     if (spinSoundRef.current) window.clearInterval(spinSoundRef.current);
     let tick = 0;
@@ -1214,30 +1234,10 @@ function RoulettePage({ session, onLogin }) {
 
   function playApplause() {
     if (!soundEnabled) return;
-    const context = audioContext();
-    const duration = 2.4;
-    const sampleCount = Math.floor(context.sampleRate * duration);
-    const buffer = context.createBuffer(1, sampleCount, context.sampleRate);
-    const channel = buffer.getChannelData(0);
-    for (let index = 0; index < sampleCount; index += 1) {
-      const time = index / context.sampleRate;
-      const crowd = Math.random() * 2 - 1;
-      const claps = Math.pow(Math.max(0, Math.sin(time * 38 + Math.sin(time * 7) * 2)), 12);
-      channel[index] = crowd * (0.08 + claps * 0.72);
-    }
-    const source = context.createBufferSource();
-    const filter = context.createBiquadFilter();
-    const gain = context.createGain();
-    source.buffer = buffer;
-    filter.type = "bandpass";
-    filter.frequency.value = 1650;
-    filter.Q.value = 0.65;
-    gain.gain.setValueAtTime(0.0001, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.38, context.currentTime + 0.12);
-    gain.gain.setValueAtTime(0.32, context.currentTime + 1.65);
-    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + duration);
-    source.connect(filter).connect(gain).connect(context.destination);
-    source.start();
+    const applause = applauseAudioRef.current;
+    if (!applause) return;
+    applause.currentTime = 0;
+    applause.play().catch(() => {});
   }
 
   function announceResult(selected) {
