@@ -3852,10 +3852,81 @@ select:focus-visible {
   margin-bottom: 0;
 }
 .roulette-workspace {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(440px, 1.25fr) minmax(280px, 0.75fr);
   gap: 24px;
   align-items: stretch;
+  overflow: hidden;
+}
+.roulette-workspace > .roulette-wheel-card,
+.roulette-workspace > .roulette-controls {
+  position: relative;
+  z-index: 2;
+}
+.roulette-christmas-effects {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.roulette-christmas-lights {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  left: 0;
+  height: 20px;
+  background: radial-gradient(circle at 10px 6px, #e63946 0 5px, transparent 6px) 0 0 / 54px 20px repeat-x;
+  filter: drop-shadow(0 0 7px rgba(230, 57, 70, 0.85));
+  animation: roulette-lights-twinkle 1.4s ease-in-out infinite alternate;
+}
+.roulette-christmas-lights::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 37px 6px, #7bc142 0 5px, transparent 6px) 0 0 / 54px 20px repeat-x;
+  filter: drop-shadow(0 0 7px rgba(123, 193, 66, 0.85));
+  animation: roulette-lights-twinkle 1.4s ease-in-out -0.7s infinite alternate;
+}
+.roulette-christmas-effects i {
+  position: absolute;
+  top: -40px;
+  left: var(--snow-left);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 18px;
+  font-style: normal;
+  text-shadow: 0 1px 5px rgba(40, 120, 213, 0.38);
+  animation: roulette-snow-fall 9s linear infinite;
+  animation-delay: var(--snow-delay);
+}
+.roulette-christmas-effects i:nth-child(2) { --snow-left: 5%; --snow-delay: -1s; }
+.roulette-christmas-effects i:nth-child(3) { --snow-left: 11%; --snow-delay: -6s; font-size: 13px; }
+.roulette-christmas-effects i:nth-child(4) { --snow-left: 17%; --snow-delay: -3s; font-size: 23px; }
+.roulette-christmas-effects i:nth-child(5) { --snow-left: 23%; --snow-delay: -8s; }
+.roulette-christmas-effects i:nth-child(6) { --snow-left: 29%; --snow-delay: -4s; font-size: 14px; }
+.roulette-christmas-effects i:nth-child(7) { --snow-left: 35%; --snow-delay: -7s; font-size: 22px; }
+.roulette-christmas-effects i:nth-child(8) { --snow-left: 41%; --snow-delay: -2s; }
+.roulette-christmas-effects i:nth-child(9) { --snow-left: 47%; --snow-delay: -5s; font-size: 13px; }
+.roulette-christmas-effects i:nth-child(10) { --snow-left: 53%; --snow-delay: -9s; font-size: 24px; }
+.roulette-christmas-effects i:nth-child(11) { --snow-left: 59%; --snow-delay: -3.5s; }
+.roulette-christmas-effects i:nth-child(12) { --snow-left: 65%; --snow-delay: -6.5s; font-size: 14px; }
+.roulette-christmas-effects i:nth-child(13) { --snow-left: 71%; --snow-delay: -1.5s; font-size: 22px; }
+.roulette-christmas-effects i:nth-child(14) { --snow-left: 77%; --snow-delay: -7.5s; }
+.roulette-christmas-effects i:nth-child(15) { --snow-left: 83%; --snow-delay: -4.5s; font-size: 13px; }
+.roulette-christmas-effects i:nth-child(16) { --snow-left: 89%; --snow-delay: -8.5s; font-size: 23px; }
+.roulette-christmas-effects i:nth-child(17) { --snow-left: 95%; --snow-delay: -2.5s; }
+.roulette-christmas-effects i:nth-child(18) { --snow-left: 8%; --snow-delay: -5.5s; font-size: 14px; }
+.roulette-christmas-effects i:nth-child(19) { --snow-left: 86%; --snow-delay: -0.5s; font-size: 21px; }
+@keyframes roulette-snow-fall {
+  0% { transform: translate3d(-10px, -30px, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.9; }
+  55% { transform: translate3d(22px, 52vh, 0) rotate(180deg); }
+  100% { transform: translate3d(-18px, 108vh, 0) rotate(360deg); opacity: 0.25; }
+}
+@keyframes roulette-lights-twinkle {
+  from { opacity: 0.52; }
+  to { opacity: 1; }
 }
 .roulette-wheel-card {
   position: relative;
@@ -3958,6 +4029,7 @@ select:focus-visible {
   width: min(68vh, 62vw);
 }
 .roulette-workspace:fullscreen .roulette-controls {
+  justify-content: flex-start;
   overflow-y: auto;
   border-radius: 0 28px 28px 0;
 }
@@ -3981,6 +4053,32 @@ select:focus-visible {
   font-size: 1.35rem;
   font-weight: 850;
   text-align: center;
+}
+.roulette-latest-result {
+  display: none;
+}
+.roulette-workspace:fullscreen .roulette-latest-result {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin-top: 24px;
+  padding: 24px;
+  border: 1px solid #d7e5f1;
+  border-radius: 20px;
+  color: #123b66;
+  background: linear-gradient(145deg, #f8fcff, #eaf4ff);
+}
+.roulette-workspace:fullscreen .roulette-latest-result small {
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.roulette-workspace:fullscreen .roulette-latest-result strong {
+  font-size: clamp(4.5rem, 10vh, 7rem);
+  line-height: 1;
+}
+.roulette-workspace:fullscreen .roulette-history {
+  margin-top: 24px;
 }
 .roulette-spin-button {
   min-height: 54px;
@@ -4032,6 +4130,14 @@ select:focus-visible {
 }
 .roulette-login-card > svg {
   color: #2878d5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .roulette-christmas-effects i,
+  .roulette-christmas-lights,
+  .roulette-christmas-lights::after {
+    animation: none;
+  }
+  .roulette-christmas-effects i { display: none; }
 }
 @media (max-width: 760px) {
   .roulette-record-layout { grid-template-columns: 1fr; }
